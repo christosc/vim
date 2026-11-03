@@ -334,26 +334,33 @@ vim.api.nvim_create_autocmd('LspAttach', {
       vim.lsp.buf.hover({ border = 'rounded' })
     end, vim.tbl_extend('force', opts, { desc = 'Hover Documentation' }))
 
-    -- Visual mode: format the selection.
-    -- format() reads the live selection only while still in visual mode ('v' or 'V'),
-    -- so this must be a Lua callback (or <Cmd>), not a ':' mapping that leaves visual mode.
-    vim.keymap.set('x', '<leader>f', function()
-      vim.lsp.buf.format({ bufnr = buf, id = client.id })
-      vim.api.nvim_feedkeys(vim.keycode('<Esc>'), 'n', false)
-    end, { buffer = buf, desc = 'clang-format selection' })
+    if client.name ~= 'clangd' then return end
+
+    -- Format lines [first, last] (1-based, inclusive, any order) with clangd.
+    -- An explicit range is passed so the result does not depend on how
+    -- vim.lsp.buf.format() interprets the current mode.
+    local function format_lines(first, last)
+        if first > last then first, last = last, first end
+        local len = #vim.api.nvim_buf_get_lines(buf, last - 1, last, true)[1]
+        vim.lsp.buf.format({
+            bufnr = buf,
+            id = client.id,
+            -- (1,0)-indexed; Neovim adds 1 to the end column unless 'selection' is exclusive
+            range = { start = { first, 0 }, ['end'] = { last, math.max(len - 1, 0) } },
+        })
+    end
 
     -- Normal mode: format the current line, or [count] lines starting here.
     vim.keymap.set('n', '<leader>f', function()
-      local first = vim.api.nvim_win_get_cursor(0)[1]
-      local last = math.min(first + vim.v.count1 - 1, vim.api.nvim_buf_line_count(buf))
-      local len = #vim.api.nvim_buf_get_lines(buf, last - 1, last, true)[1]
-      vim.lsp.buf.format({
-        bufnr = buf,
-        id = client.id,
-        -- (1,0)-indexed; Neovim treats the end column as inclusive
-        range = { start = { first, 0 }, ['end'] = { last, math.max(len - 1, 0) } },
-      })
+        local first = vim.fn.line('.')
+        format_lines(first, math.min(first + vim.v.count1 - 1, vim.fn.line('$')))
     end, { buffer = buf, desc = 'clang-format line(s)' })
+
+    -- Visual mode (v, V, <C-v>): format the selected lines.
+    vim.keymap.set('x', '<leader>f', function()
+        format_lines(vim.fn.line('v'), vim.fn.line('.'))
+        vim.api.nvim_feedkeys(vim.keycode('<Esc>'), 'n', false)
+    end, { buffer = buf, desc = 'clang-format selection' })
   end,
 })
 
@@ -612,9 +619,19 @@ require('lualine').setup({
     lualine_b = { 'branch', 'diff', 'diagnostics' },
     lualine_c = { get_filename_with_symlink },
     --lualine_x = { "aerial" },
-    lualine_x = { my_keymap },
+    lualine_x = { 'lsp_status', my_keymap },
     lualine_y = { 'filetype', 'fileformat', 'encoding' },
     lualine_z = { 'progress', 'location' },
+  },
+  -- Unfocused windows: use the same filename function so they show the
+  -- relative path too, instead of lualine's default 'filename' component.
+  inactive_sections = {
+    lualine_a = {},
+    lualine_b = {},
+    lualine_c = { get_filename_with_symlink },
+    lualine_x = { 'location' },
+    lualine_y = {},
+    lualine_z = {},
   },
 })
 
