@@ -260,6 +260,8 @@ vim.pack.add({
   'https://github.com/dhruvasagar/vim-table-mode',
   'https://github.com/folke/zen-mode.nvim',
   "https://github.com/windwp/nvim-autopairs",
+  'https://github.com/nvim-mini/mini.icons',                     -- optional: language icon on code blocks
+  'https://github.com/MeanderingProgrammer/render-markdown.nvim', 
 })
 
 -- ============================================================================
@@ -370,27 +372,25 @@ vim.api.nvim_create_autocmd('LspAttach', {
 -- our settings (cmd, root_markers, capabilities, on_attach) are already in
 -- place.
 
-local caps = vim.lsp.protocol.make_client_capabilities()
-
 vim.lsp.config('clangd', {
   cmd = {
     vim.fn.stdpath('data') .. '/mason/bin/clangd',
     '--background-index',
+    '--background-index-priority=low', -- keep indexing from starving diagnostics/edits
     '--clang-tidy',
-    '--log=error',
+    '--pch-storage=disk',              -- avoids multi-GB RAM spikes / silent OOM kills
+    '--j=4',                           -- tune to ~half your cores on a shared box
+    '--header-insertion=iwyu',         -- or 'never' if auto-#include annoys you
     '--completion-style=detailed',
-    '--header-insertion=iwyu',
-    '--j=4',
-    '--pch-storage=memory',
-    '--all-scopes-completion',
-    '--limit-references=0',
+    '--log=error',                     -- switch to 'info' temporarily when debugging stale diags
+    -- Uncomment if your project compiles with GCC / gcc-toolset on Rocky Linux:
+    -- '--query-driver=/usr/bin/g++,/usr/bin/gcc,/opt/rh/gcc-toolset-*/root/usr/bin/g++',
   },
-  filetypes    = { 'c', 'cpp', 'objc', 'objcpp', 'cuda' },
   root_markers = {
-    '.clangd', '.clang-tidy', '.clang-format',
-    'compile_commands.json', '.git',
+    { '.clangd', 'compile_commands.json', 'compile_flags.txt' },
+    { '.clang-tidy', '.clang-format' },
+    '.git',
   },
-  capabilities = caps,
 })
 
 -- mason-lspconfig v2: `handlers` and `automatic_installation` are gone.
@@ -710,6 +710,8 @@ require("nvim-autopairs").setup({
 
 --vim.cmd('colorscheme habamax')
 
+require('mini.icons').setup()           -- only if you added mini.icons
+require('render-markdown').setup({})    -- optional; only needed to change defaults
 -- ============================================================================
 -- Custom commands and keymaps
 -- ============================================================================
