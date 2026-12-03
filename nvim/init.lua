@@ -405,7 +405,7 @@ require('mason-lspconfig').setup({
 -- highlighting, folding, and indentation are now opt-in core Neovim APIs that
 -- we wire up below via a FileType autocommand.
 
-local ts_parsers = { 'c', 'cpp', 'doxygen', 'json', 'python', 'bash', 'yang' }
+local ts_parsers = { 'c', 'cpp', 'doxygen', 'json', 'python', 'bash', 'yang', 'markdown', 'markdown_inline' }
 
 require('nvim-treesitter').setup({
   -- Parsers and queries are installed under stdpath('data')/site/parser by
@@ -711,7 +711,25 @@ require("nvim-autopairs").setup({
 --vim.cmd('colorscheme habamax')
 
 require('mini.icons').setup()           -- only if you added mini.icons
-require('render-markdown').setup({})    -- optional; only needed to change defaults
+require('render-markdown').setup({
+  render_modes = { 'n', 'c', 't', 'v', 'V', '\22' },
+  debounce = 10,
+  anti_conceal = {
+    enabled = false,
+  },
+  pipe_table = {
+    wrap = false,
+  },
+  win_options = {
+    concealcursor = {
+      rendered = 'ncv',
+    },
+  },
+  -- Optional: silences the 7 checkhealth warnings if you don't use these parsers
+  html = { enabled = false },
+  latex = { enabled = false },
+  yaml = { enabled = false },
+})
 -- ============================================================================
 -- Custom commands and keymaps
 -- ============================================================================
@@ -1281,3 +1299,29 @@ vim.api.nvim_create_user_command("HgDiffOff", function()
     if tail:match("^hg:") then vim.cmd("bwipeout! " .. b) end
   end
 end, {})
+
+vim.api.nvim_create_user_command('PackUpdate', function(opts)
+  local names = #opts.fargs > 0 and opts.fargs or nil
+  vim.pack.update(names, { force = opts.bang })
+end, {
+  nargs = '*',
+  bang = true,
+  desc = 'Update vim.pack plugins (use ! to skip confirmation)',
+  complete = function(arg_lead)
+    return vim.iter(vim.pack.get(nil, { info = false }))
+      :map(function(p)
+        return p.spec.name
+      end)
+      :filter(function(name)
+        return vim.startswith(name, arg_lead)
+      end)
+      :totable()
+  end,
+})
+
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'markdown',
+  callback = function()
+    vim.opt_local.wrap = false
+  end,
+})
