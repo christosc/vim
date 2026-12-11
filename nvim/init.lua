@@ -1221,6 +1221,31 @@ vim.keymap.set({ 'i', 's' }, '<S-Tab>', function()
   return '<S-Tab>'
 end, { expr = true, desc = 'Snippet backward or Shift-Tab' })
 
+-- Modeless Emacs/readline motions in Insert mode for smoother drafting
+vim.keymap.set('i', '<C-a>', '<Home>',    { desc = 'Start of line' })
+vim.keymap.set('i', '<C-e>', '<End>',     { desc = 'End of line' })
+vim.keymap.set('i', '<C-b>', '<Left>',    { desc = 'Char left' })
+vim.keymap.set('i', '<C-f>', '<Right>',   { desc = 'Char right' })
+vim.keymap.set('i', '<M-b>', '<C-Left>',  { desc = 'Word left' })
+vim.keymap.set('i', '<M-f>', '<C-Right>', { desc = 'Word right' })
+vim.keymap.set('i', '<C-d>', '<Del>',     { desc = 'Delete char forward' })
+vim.keymap.set('i', '<C-k>', '<C-o>D',    { desc = 'Kill to end of line' })
+
+vim.keymap.set('i', '<M-d>', function()
+  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+  local line = vim.api.nvim_get_current_line()
+  if col >= #line then
+    return -- do nothing at end of line
+  end
+  local tail = line:sub(col + 1)
+  -- Skip leading non-keyword chars (spaces/punctuation), then delete the next word
+  local len = vim.fn.matchend(tail, [[^\(\k\@!.\)*\k\+]])
+  if len == -1 then
+    len = #tail -- only spaces/punctuation remain on this line
+  end
+  vim.api.nvim_buf_set_text(0, row - 1, col, row - 1, col + len, {})
+end, { desc = 'Delete word forward (Emacs M-d)' })
+
 vim.api.nvim_create_user_command('BuildIndex', function()
   vim.notify('Building compile DB...', vim.log.levels.INFO)
   local t0 = vim.uv.hrtime()
