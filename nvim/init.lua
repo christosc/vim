@@ -64,18 +64,21 @@ vim.o.completeopt = "menu,menuone,popup,nearest" -- noselect
 --vim.o.autocomplete = true
 
 -- vim.opt.clipboard = "unnamedplus"  <-- Too much lag!
--- DO NOT FORCE OSC 52, BECAUSE IT BREAKS COPY-PASTE ON GNOME TERMINAL
---vim.g.clipboard = {
---  name = 'OSC 52',
---  copy = {
---    ['+'] = require('vim.ui.clipboard.osc52').copy('+'),
---    ['*'] = require('vim.ui.clipboard.osc52').copy('*'),
---  },
---  paste = {
---    ['+'] = require('vim.ui.clipboard.osc52').paste('+'),
---    ['*'] = require('vim.ui.clipboard.osc52').paste('*'),
---  },
---}
+local function no_paste()
+  return { vim.fn.split(vim.fn.getreg(''), '\n'), vim.fn.getregtype('') }
+end
+
+vim.g.clipboard = {
+  name = 'OSC 52 (copy only)',
+  copy = {
+    ['+'] = require('vim.ui.clipboard.osc52').copy('+'),
+    ['*'] = require('vim.ui.clipboard.osc52').copy('*'),
+  },
+  paste = {
+    ['+'] = no_paste,
+    ['*'] = no_paste,
+  },
+}
 
 -- Define diagnostic signs (place this EARLY in your config)
 -- Modern diagnostic configuration (Neovim 0.10+)
