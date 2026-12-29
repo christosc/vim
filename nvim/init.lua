@@ -393,8 +393,11 @@ vim.lsp.config('clangd', {
     { '.clangd', 'compile_commands.json', 'compile_flags.txt' },
     { '.clang-tidy', '.clang-format' },
     '.git',
+    '.hg',
   },
 })
+
+vim.lsp.enable('clangd')
 
 -- mason-lspconfig v2: `handlers` and `automatic_installation` are gone.
 -- We just declare what to install and let it call vim.lsp.enable() for us.
