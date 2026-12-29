@@ -377,7 +377,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
 
 vim.lsp.config('clangd', {
   cmd = {
-    vim.fn.stdpath('data') .. '/mason/bin/clangd',
+    'clangd',
     '--background-index',
     '--background-index-priority=low', -- keep indexing from starving diagnostics/edits
     '--clang-tidy',
@@ -399,7 +399,7 @@ vim.lsp.config('clangd', {
 -- mason-lspconfig v2: `handlers` and `automatic_installation` are gone.
 -- We just declare what to install and let it call vim.lsp.enable() for us.
 require('mason-lspconfig').setup({
-  ensure_installed = { 'clangd' },
+  ensure_installed = {},
   automatic_enable = true,
 })
 
